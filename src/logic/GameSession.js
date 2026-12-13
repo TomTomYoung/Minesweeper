@@ -76,6 +76,7 @@ class GameSession {
         this.isGameOver = false;
         this.isTransitioning = false;
         this.win = false;
+        this.failure = null;
         this.elapsedMS = 0;
         this.timer = 0;
 
@@ -148,6 +149,12 @@ class GameSession {
     _processResult(result) {
         if (result.events.includes('GAME_OVER')) {
             this.isGameOver = true;
+            // A chord can trigger a mine next to the pressed number. Find it before
+            // revealAll removes the distinction between opened and hidden mines.
+            if (!result.events.includes('SWORD_REQUIRED')) {
+                const row = this.boardData.findIndex(line => line.some(c => c.isRevealed && c.isMine && !c.cover));
+                if (row >= 0) this.failure = { row, col: this.boardData[row].findIndex(c => c.isRevealed && c.isMine && !c.cover) };
+            }
             this.boardModel.revealAll();
         }
 

@@ -1,110 +1,108 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ja">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>マインスイーパー モード選択</title>
-    <style>
-        body {
-            font-family: 'Arial', sans-serif;
-            background-color: #f0f0f0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-        }
-
-        h1 {
-            color: #333;
-            margin-bottom: 40px;
-        }
-
-        .mode-container {
-            display: flex;
-            gap: 24px;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .mode-card {
-            background: white;
-            border-radius: 10px;
-            padding: 30px;
-            width: 250px;
-            text-align: center;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            transition: transform 0.2s, box-shadow 0.2s;
-            text-decoration: none;
-            color: inherit;
-            border: 2px solid transparent;
-        }
-
-        .mode-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
-            border-color: #4CAF50;
-        }
-
-        .mode-title {
-            font-size: 1.5em;
-            font-weight: bold;
-            color: #2c3e50;
-            margin-bottom: 10px;
-        }
-
-        .mode-desc {
-            color: #666;
-            font-size: 0.9em;
-            line-height: 1.4;
-        }
-
-        .btn {
-            display: inline-block;
-            margin-top: 20px;
-            padding: 10px 20px;
-            background-color: #4CAF50;
-            color: white;
-            border-radius: 5px;
-            font-weight: bold;
-        }
-
-        .btn.rpg {
-            background-color: #9C27B0;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101d26">
+  <title>マインスイーパー ｜ 通常・RPG シンプル・RPG 多層</title>
+  <meta name="description" content="数字から地雷の位置を推理する通常モードと、鍵を探して地下へ進む2つのRPG。長押しで旗を立て、途中の盤面から再開できます。">
+  <link rel="icon" href="assets/v2/images/flag.png">
+  <link rel="stylesheet" href="src/play/board.css">
 </head>
-
 <body>
-
-    <h1>マインスイーパー モード選択</h1>
-
-    <div class="mode-container">
-        <a href="normal.html" class="mode-card">
-            <div class="mode-title">通常モード</div>
-            <div class="mode-desc">
-                地雷を避けてマスを開ける<br>クラシックなマインスイーパー
-            </div>
-            <div class="btn">プレイ</div>
-        </a>
-
-        <a href="rpg.html" class="mode-card" style="border-color: #9C27B0;">
-            <div class="mode-title" style="color: #9C27B0;">RPG シンプル</div>
-            <div class="mode-desc">
-                お宝を集め、階段を探して<br>深層を目指すエンドレスモード
-            </div>
-            <div class="btn rpg">冒険へ</div>
-        </a>
-        <a href="layered.html" class="mode-card" style="border-color:#335d4b">
-            <div class="mode-title" style="color:#335d4b">RPG 多層</div>
-            <div class="mode-desc">壁・敵の下に別のセルが重なる<br>剣とつるはしで探索するモード</div>
-            <div class="btn" style="background:#335d4b">多層の冒険へ</div>
-        </a>
+<main>
+  <header>
+    <h1><img src="assets/v2/images/flag.png" alt="">マインスイーパー</h1>
+    <div class="actions">
+      <button id="sound" aria-pressed="false">音 OFF</button>
+      <button id="help">遊び方</button>
     </div>
-
-    <p style="margin-top:32px"><a href="asset-review.html" style="color:#365f50">新しい素材を見る</a></p>
+  </header>
+  <div id="modes" role="group" aria-label="ゲームモード">
+    <button data-mode="CLASSIC"><img src="assets/v2/images/mine.png" alt=""><span>通常<small>数字を読む</small></span></button>
+    <button data-mode="RPG_SIMPLE"><img src="assets/v2/images/chest_closed.png" alt=""><span>RPG シンプル<small>鍵と敵を探す</small></span></button>
+    <button data-mode="RPG_LAYERED"><img src="assets/v2/images/pickaxe.png" alt=""><span>RPG 多層<small>壁の下を掘る</small></span></button>
+  </div>
+  <div class="layout">
+    <section class="panel" aria-label="ゲーム盤">
+      <div class="stats">
+        <label><select id="size" aria-label="難易度">
+          <option value="easy">初級 9×9</option>
+          <option value="medium">中級 16×16</option>
+          <option value="hard">上級 30×16</option>
+        </select></label>
+        <span><small>残りの旗</small><b id="flags"></b></span>
+        <span><small>経過時間</small><b id="clock"></b></span>
+        <span><small id="stat-title">残りマス</small><b id="stat"></b></span>
+        <button id="pause" aria-label="一時停止">Ⅱ</button>
+      </div>
+      <div id="items" hidden></div>
+      <div id="area"><div id="grid" role="group" aria-label="盤面"></div></div>
+      <div class="tools">
+        <button id="open" aria-pressed="true">開く</button>
+        <button id="flag" aria-pressed="false"><img src="assets/v2/images/flag.png" alt="">旗</button>
+        <button id="hint">ヒント</button>
+        <div class="zoom">
+          <button id="minus" aria-label="縮小">−</button>
+          <button id="fit">全体</button>
+          <button id="plus" aria-label="拡大">＋</button>
+        </div>
+      </div>
+      <div id="message" role="status"></div>
+    </section>
+    <aside>
+      <div class="guide">
+        <div class="scene"><img id="mascot" src="assets/v2/images/chest_closed.png" alt=""><span id="floor"></span></div>
+        <h2 id="mission"></h2>
+        <p id="rule"></p>
+        <div class="record"><span id="record-label"></span><b id="record">—</b></div>
+        <div class="record" id="points"><span>累計得点</span><b id="total"></b></div>
+        <button id="new">最初から</button>
+        <small id="save-state"></small>
+      </div>
+      <details>
+        <summary>従来版・カスタム設定</summary>
+        <p>Phaser 版は盤面の大きさや各マスの個数を細かく設定できます。記録は別です。</p>
+        <nav><a href="normal.html">通常</a><a href="rpg.html">シンプル</a><a href="layered.html">多層</a><a href="asset-review.html">素材を見る</a></nav>
+      </details>
+    </aside>
+  </div>
+</main>
+<dialog id="popup" aria-labelledby="heading">
+  <h2 id="heading"></h2>
+  <p id="body"></p>
+  <div id="instructions" hidden>
+    <p>最初の1マスとその周りは安全です。数字は斜めを含む隣の8マスにある地雷の数です。</p>
+    <p>タップでマスを開きます。長押し、右クリック、または「旗」を選んでタップすると旗を立てたり外したりできます。旗を立てたマスは開きません。</p>
+    <p>数字と周りの旗の数が同じときは、その数字を押すと周囲をまとめて開けます。旗の場所が違うと地雷を踏むことがあります。</p>
+    <p>大きな盤面は指でスクロールできます。「全体」で一望し、「＋」で拡大できます。キーボードでは矢印で移動、Enter で開く、F で旗、P で一時停止します。</p>
+    <p>モードと難易度ごとに途中の盤面をこのブラウザに保存します。再開は同じ組み合わせを選んでください。</p>
+  </div>
+  <div class="answers"><button id="dismiss">戻る</button><button id="confirm"></button></div>
+</dialog>
+<noscript>遊ぶには JavaScript を有効にしてください。</noscript>
+    <script src="src/logic/cells/BaseLogicCell.js"></script>
+    <script src="src/logic/cells/EmptyLogicCell.js"></script>
+    <script src="src/logic/cells/NumberLogicCell.js"></script>
+    <script src="src/logic/cells/MineLogicCell.js"></script>
+    <script src="src/logic/cells/EnemyLogicCell.js"></script>
+    <script src="src/logic/cells/TreasureLogicCell.js"></script>
+    <script src="src/logic/cells/StairsLogicCell.js"></script>
+    <script src="src/logic/cells/WallLogicCell.js"></script>
+    <script src="src/logic/generator/strategies/MinePlacementStrategy.js"></script>
+    <script src="src/logic/generator/strategies/EnemyPlacementStrategy.js"></script>
+    <script src="src/logic/generator/strategies/WallPlacementStrategy.js"></script>
+    <script src="src/logic/generator/strategies/ItemPlacementStrategy.js"></script>
+    <script src="src/logic/BoardGenerator.js"></script>
+    <script src="src/logic/BoardModel.js"></script>
+    <script src="src/logic/layered/LayeredCell.js"></script>
+    <script src="src/logic/layered/LayeredBoardModel.js"></script>
+    <script src="src/logic/layered/LayeredBoardGenerator.js"></script>
+    <script src="src/logic/modes/GameModeRegistry.js"></script>
+    <script src="src/logic/GameSession.js"></script>
+    <script src="src/game/managers/ScoreManager.js"></script>
+    <script src="src/utils/GameConfig.js"></script>
+    <script src="src/play/Expedition.js"></script>
+    <script src="src/play/board.js"></script>
 </body>
-
 </html>
