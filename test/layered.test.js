@@ -221,9 +221,51 @@ test('layered validation counts base/cover capacity separately and requires key 
 
 test('unplaceable layered settings return a retryable generation error without partial state', () => {
     const game=loadGame(),Session=game.get('GameSession');
-    const session=new Session(config({rows:5,cols:5,mines:7,treasures:4,stairs:1,totalWalls:1,wallClusters:1,enemies:1}),1,0,0,'RPG_LAYERED');
+    // With 11 mines and 5 items the perimeter would be completely full.
+    // Adjacent items and mines are forbidden. Seven mines can fit in a valid layout.
+    const session=new Session(config({rows:5,cols:5,mines:11,treasures:4,stairs:1,totalWalls:1,wallClusters:1,enemies:1}),1,0,0,'RPG_LAYERED');
     session.start();const initial=session.boardData;
     const result=session.handleCellClick(2,2);
     assert.ok(result.events.includes('GENERATION_FAILED'));
     assert.equal(session.isFirstClick,true);assert.equal(session.boardData,initial);
+});
+
+test('a tight 5x5 perimeter can fit seven mines without sacrificing the safety of items', () => {
+    const game = loadGame({Math: Object.assign(Object.create(Math), {random:seeded(1)})});
+    const Session = game.get('GameSession');
+    const session = new Session(config({rows:5,cols:5,mines:7,treasures:4,stairs:1,totalWalls:1,wallClusters:1,enemies:1}),1,0,0,'RPG_LAYERED');
+    session.start();
+    session.handleCellClick(2,2);
+    const cells = session.boardData.flat();
+    assert.equal(cells.filter(c => c.isMine).length, 7);
+    const items = cells.filter(c => c.isTreasure || c.isStairs);
+    assert.equal(items.length, 5);
+    assert.ok(items.every(c => c.neighborMines === 0));
+});
+
+test('opening flood leaves exploration goals without hiding the starter tools', () => {
+    const game = loadGame({Math: Object.assign(Object.create(Math), {random:seeded(77)})});
+    const Config = game.get('GameConfig'), Session = game.get('GameSession');
+    const settings = new Config();
+    for (const difficulty of ['easy','medium','hard']) {
+        const cfg = settings.getConfig(difficulty);
+        cfg.treasures = Math.max(4, cfg.treasures);
+        settings.updateConfig(cfg);
+        for (const floor of [1,30]) {
+            let both = 0;
+            for (let i=0; i<60; i++) {
+                const session = new Session(settings.adjustForLevel(floor), floor, 0, 0, 'RPG_LAYERED');
+                session.start();
+                session.handleCellClick(i%2 ? 0 : cfg.rows>>1, i%2 ? 0 : cfg.cols>>1);
+                assert.equal(session.isFirstClick, false);
+                const cells = session.boardData.flat();
+                const tools = cells.filter(c => ['sword','pickaxe'].includes(c.base.content));
+                assert.equal(tools.length, 2);
+                assert.ok(tools.every(c => c.isRevealed && !c.cover));
+                if (cells.some(c=>c.base.content==='key' && c.isRevealed && !c.cover) &&
+                    cells.some(c=>c.isStairs && c.isRevealed && !c.cover)) both++;
+            }
+            assert.ok(both <= 6, difficulty + ' / ' + floor + ' / ' + both);
+        }
+    }
 });

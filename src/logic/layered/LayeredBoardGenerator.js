@@ -25,18 +25,33 @@ class LayeredBoardGenerator {
     static generate(config, firstClick) {
         const error = GameConfig.validate(config, 'RPG_LAYERED');
         if (error) throw new RangeError(error);
-        let lastError;
+        let lastError, best, bestCost = Infinity;
+        // Prefer a floor where the first flood leaves both goals to explore.
+        // A small or dense custom board can still use any valid layout.
         for (let attempt = 0; attempt < 32; attempt++) {
-            try { return this.generateAttempt(config, firstClick); }
-            catch (error) {
+            try {
+                const board = this.generateAttempt(config, firstClick, attempt >= 24);
+                const preview = new LayeredBoardModel(board);
+                preview.autoOpen(firstClick.row, firstClick.col);
+                let key = false, stairs = false;
+                for (const row of board) for (const cell of row) {
+                    if (!cell.isRevealed) continue;
+                    if (cell.base.content === 'key') key = true;
+                    if (cell.isStairs) stairs = true;
+                    cell.isRevealed = false;
+                }
+                const cost = Number(key) + Number(stairs);
+                if (cost < bestCost) { best = board; bestCost = cost; }
+            } catch (error) {
                 if (!(error instanceof RangeError)) throw error;
                 lastError = error;
             }
+            if (best && (!bestCost || attempt >= 7)) return best;
         }
         throw lastError;
     }
 
-    static generateAttempt(config, firstClick) {
+    static generateAttempt(config, firstClick, compact = false) {
         const { rows, cols } = config;
         const board = this.initBoardData(rows, cols);
         const safeZone = BoardGenerator.getSafeZone(rows, cols, firstClick.row, firstClick.col);
@@ -44,13 +59,21 @@ class LayeredBoardGenerator {
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
             if (!safeZone.has(`${r},${c}`)) positions.push([r, c]);
         }
-        // Reserve a compact zero-mine region for items. Tools are reachable from
-        // the opening flood, so a sword cannot be locked behind the enemy it needs.
         ItemPlacementStrategy.shuffleArray(positions);
-        positions.sort(([r1, c1], [r2, c2]) =>
-            Math.abs(r1 - firstClick.row) + Math.abs(c1 - firstClick.col) -
-            Math.abs(r2 - firstClick.row) - Math.abs(c2 - firstClick.col));
-        const itemPositions = positions.slice(0, config.treasures + config.stairs);
+        const distance = ([r,c]) => Math.abs(r - firstClick.row) + Math.abs(c - firstClick.col);
+        positions.sort((a,b) => distance(a) - distance(b));
+        // Only the two equipment chests need to be adjacent to the initial safe zone.
+        // Shuffle the farther sites so valuables and stairs can be found by exploring.
+        const tools = Number(config.enemies > 0) + Number(config.totalWalls > 0);
+        const count = config.treasures + config.stairs;
+        const itemPositions = positions.slice(0, tools);
+        const candidates = positions.slice(tools);
+        if (!compact) {
+            const near = candidates.splice(0, Math.floor(candidates.length * .35));
+            ItemPlacementStrategy.shuffleArray(candidates);
+            candidates.push(...near);
+        }
+        itemPositions.push(...candidates.slice(0, count - tools));
         const mineExclusions = new Set(safeZone);
         for (const [r, c] of itemPositions) {
             for (const key of BoardGenerator.getSafeZone(rows, cols, r, c)) mineExclusions.add(key);
